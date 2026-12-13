@@ -123,8 +123,9 @@ const anchorFor = (label: string) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
 
-const cleanRows = (rows: RawSpec[] = []): SpecRow[] =>
-  rows
+// GROQ returns null (not undefined) for empty arrays, e.g. a series added in the Studio without highlights
+const cleanRows = (rows?: RawSpec[] | null): SpecRow[] =>
+  (rows ?? [])
     .map((r) => ({ label: (r.label ?? "").trim(), value: (r.value ?? "").trim() }))
     .filter((r) => r.label && r.value)
 

@@ -12,6 +12,10 @@ const PLAN: Record<string, [string, string]> = {
   "category-indoor-downlight": ["series-indoor-downlight-platina", "v0"],
   "category-indoor-deep-downlight": ["series-indoor-deep-downlight-prima", "v0"],
   "category-indoor-cob-light": ["series-indoor-cob-light-fusion", "v0"],
+  // 2026-12-13 batch
+  "category-indoor-cob-premium-light": ["series-indoor-cob-premium-light-della", "v0"],
+  "category-indoor-cob-cyd": ["series-indoor-cob-cyd-vela", "v0"],
+  "category-indoor-linear-spot-light": ["series-indoor-linear-spot-light-nexa", "v0"],
 }
 
 const tx = client.transaction()
