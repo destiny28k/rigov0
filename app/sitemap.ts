@@ -17,7 +17,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     pages.push({ url: url(tab.href), lastModified, changeFrequency: "weekly", priority: 0.8 })
     for (const category of tab.categories) {
       pages.push({ url: url(category.href), lastModified, changeFrequency: "weekly", priority: 0.8 })
-      for (const series of category.series) {
+      // "Coming soon" series have no page yet
+      for (const series of category.series.filter((s) => !s.comingSoon)) {
         pages.push({ url: url(series.href), lastModified, changeFrequency: "monthly", priority: 0.7 })
       }
     }

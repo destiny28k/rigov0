@@ -3,7 +3,7 @@
  *   Products → Indoor / Outdoor → Category → Series → (Versions)
  *
  * Order comes from the "Order" fields in the admin. Hidden series, and categories with no visible series,
- * are left out. Results are cached (see sanity/lib/client.ts) and de-duplicated per request with React cache().
+ * are left out. "Coming soon" series are listed (as a non-clickable card) but get no page of their own. Results are cached (see sanity/lib/client.ts) and de-duplicated per request with React cache().
  */
 import { cache } from "react"
 import { sanityFetch } from "@/sanity/lib/client"
@@ -43,6 +43,8 @@ export type Series = {
   slug: string
   name: string
   title: string
+  /** No photos yet: shown as a "Coming Soon" card that can't be opened, and has no page */
+  comingSoon: boolean
   href: string
   image: string
   photo: boolean
@@ -59,6 +61,8 @@ export type Category = {
   href: string
   image: string
   photo: boolean
+  /** Every series in it is "coming soon", so there is no picture to show yet */
+  comingSoon: boolean
   tab: Tab
   series: Series[]
 }
@@ -101,14 +105,22 @@ type RawVersion = {
 /** `opaque` comes from the asset metadata: true for photos, false for cut-outs with a transparent background */
 type CardSanityImage = SanityImage & { opaque?: boolean }
 type RawCategory = { _id: string; name: string; tab: ProductTab; slug: string; description?: string; image?: CardSanityImage }
-type RawSeries = { _id: string; name: string; title?: string; slug: string; categoryId: string; versions?: RawVersion[] }
+type RawSeries = {
+  _id: string
+  name: string
+  title?: string
+  slug: string
+  categoryId: string
+  comingSoon?: boolean
+  versions?: RawVersion[]
+}
 
 const CATALOG_QUERY = `{
   "categories": *[_type == "category" && defined(slug.current) && tab in ["indoor", "outdoor"]]
     | order(order asc, name asc) { _id, name, tab, description, image { ..., "opaque": asset->metadata.isOpaque }, "slug": slug.current },
   "series": *[_type == "series" && hidden != true && defined(slug.current) && defined(category._ref)]
     | order(order asc, name asc) {
-      _id, name, title, "slug": slug.current, "categoryId": category._ref,
+      _id, name, title, "slug": slug.current, "categoryId": category._ref, comingSoon,
       versions[] { _key, label, subtitle, description, features,
         cardImage { ..., "opaque": asset->metadata.isOpaque }, images[] { ..., "opaque": asset->metadata.isOpaque },
         highlights[] { label, value }, models[] { modelNo, specs[] { label, value } } }
@@ -129,10 +141,11 @@ const cleanRows = (rows?: RawSpec[] | null): SpecRow[] =>
     .map((r) => ({ label: (r.label ?? "").trim(), value: (r.value ?? "").trim() }))
     .filter((r) => r.label && r.value)
 
-function buildVersion(raw: RawVersion): Version | null {
+/** A version without any picture is skipped, unless its series is "coming soon" (then no picture is needed). */
+function buildVersion(raw: RawVersion, comingSoon = false): Version | null {
   const photos = (raw.images ?? []).filter((img) => img?.asset)
   const card = raw.cardImage?.asset ? raw.cardImage : photos[0]
-  if (!card) return null
+  if (!card && !comingSoon) return null
 
   // Spec names are matched case-insensitively so "Power" and "power" share one table row
   const fieldByKey = new Map<string, string>()
@@ -153,11 +166,11 @@ function buildVersion(raw: RawVersion): Version | null {
     anchor: anchorFor(label),
     subtitle: (raw.subtitle ?? "").trim(),
     description: (raw.description ?? "").trim(),
-    image: imageUrl(card, 800),
-    photo: card.opaque === true,
-    images: photos.length ? photos.map((img) => imageUrl(img, 1600)) : [imageUrl(card, 1600)],
-    thumbs: photos.length ? photos.map((img) => imageUrl(img, 200)) : [imageUrl(card, 200)],
-    galleryPhotos: photos.length ? photos.map((img) => img.opaque === true) : [card.opaque === true],
+    image: card ? imageUrl(card, 800) : "",
+    photo: card?.opaque === true,
+    images: photos.length ? photos.map((img) => imageUrl(img, 1600)) : card ? [imageUrl(card, 1600)] : [],
+    thumbs: photos.length ? photos.map((img) => imageUrl(img, 200)) : card ? [imageUrl(card, 200)] : [],
+    galleryPhotos: photos.length ? photos.map((img) => img.opaque === true) : card ? [card.opaque === true] : [],
     features: (raw.features ?? []).map((f) => f.trim()).filter(Boolean),
     summary: cleanRows(raw.highlights),
     variantFields: [...fieldByKey.values()],
@@ -182,29 +195,40 @@ async function loadCatalog(): Promise<Tab[]> {
           href: `${tab.href}/${raw.slug}`,
           image: "",
           photo: false,
+          comingSoon: false,
           tab,
           series: [],
         }
         category.series = data.series
           .filter((s) => s.categoryId === raw._id)
           .map((s) => {
-            const versions = (s.versions ?? []).map(buildVersion).filter((v): v is Version => v !== null)
+            const comingSoon = s.comingSoon === true
+            const versions = (s.versions ?? [])
+              .map((v) => buildVersion(v, comingSoon))
+              .filter((v): v is Version => v !== null)
             return {
               id: s._id,
               slug: s.slug,
               name: s.name,
               title: s.title?.trim() || `${s.name} Series`,
+              comingSoon,
               href: `${category.href}/${s.slug}`,
-              image: versions[0]?.image ?? "",
-              photo: versions[0]?.photo ?? false,
+              // A "coming soon" card shows the Coming Soon panel, never a picture
+              image: comingSoon ? "" : (versions[0]?.image ?? ""),
+              photo: comingSoon ? false : (versions[0]?.photo ?? false),
               tab,
               category,
               versions,
             } satisfies Series
           })
           .filter((s) => s.versions.length > 0)
-        category.image = raw.image?.asset ? imageUrl(raw.image, 800) : (category.series[0]?.image ?? "")
-        category.photo = raw.image?.asset ? raw.image.opaque === true : (category.series[0]?.photo ?? false)
+        // When every series is "coming soon" the category has nothing to show yet, so it gets the Coming Soon panel too
+        const firstLive = category.series.find((s) => !s.comingSoon)
+        category.comingSoon = !firstLive
+        if (firstLive) {
+          category.image = raw.image?.asset ? imageUrl(raw.image, 800) : firstLive.image
+          category.photo = raw.image?.asset ? raw.image.opaque === true : firstLive.photo
+        }
         return category
       })
       .filter((c) => c.series.length > 0)
@@ -226,17 +250,19 @@ export async function getCategory(tab: string, category: string) {
   return (await getTab(tab))?.categories.find((c) => c.slug === category)
 }
 
+/** A series page; "coming soon" series have none (404). */
 export async function getSeries(tab: string, category: string, series: string) {
-  return (await getCategory(tab, category))?.series.find((s) => s.slug === series)
+  return (await getCategory(tab, category))?.series.find((s) => s.slug === series && !s.comingSoon)
 }
 
+/** Every series that has its own page (so not the "coming soon" ones). */
 export async function allSeries(): Promise<Series[]> {
-  return (await getCatalog()).flatMap((t) => t.categories.flatMap((c) => c.series))
+  return (await getCatalog()).flatMap((t) => t.categories.flatMap((c) => c.series.filter((s) => !s.comingSoon)))
 }
 
 /** Same category first, then the rest of the same tab. */
 export function getRelatedSeries(series: Series, limit = 4) {
-  const sameTab = series.tab.categories.flatMap((c) => c.series).filter((s) => s.href !== series.href)
+  const sameTab = series.tab.categories.flatMap((c) => c.series).filter((s) => s.href !== series.href && !s.comingSoon)
   const sameCategory = sameTab.filter((s) => s.category.id === series.category.id)
   const others = sameTab.filter((s) => s.category.id !== series.category.id)
   return [...sameCategory, ...others].slice(0, limit)
@@ -245,7 +271,7 @@ export function getRelatedSeries(series: Series, limit = 4) {
 /** A short line for cards: the version labels, or the single product's descriptor. */
 export function seriesSubtitle(series: Series) {
   if (series.versions.length > 1) return series.versions.map((v) => v.label).filter(Boolean).join(" · ")
-  return series.versions[0].subtitle
+  return series.versions[0]?.subtitle ?? ""
 }
 
 /** Lightweight menu structure for the header (safe to pass to client components). */

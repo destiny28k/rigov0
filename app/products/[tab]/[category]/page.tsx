@@ -33,7 +33,8 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const category = await getCategory(tabSlug, slug)
   if (!category) notFound()
   const { tab } = category
-  const modelCount = category.series.reduce(
+  // Only products that can be opened count as models; "coming soon" ones have nothing to show yet
+  const modelCount = category.series.filter((s) => !s.comingSoon).reduce(
     (total, series) => total + series.versions.reduce((n, version) => n + version.variants.length, 0),
     0,
   )
@@ -62,7 +63,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         image={category.image}
         photo={category.photo}
         linksLabel={`${category.name} series`}
-        links={category.series.map((series) => ({ name: series.name, href: series.href }))}
+        links={category.series.map((series) => ({ name: series.name, href: series.comingSoon ? undefined : series.href }))}
       />
 
       <section className="pt-12 pb-24 md:pt-16">
@@ -74,7 +75,8 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
                 key={series.href}
                 priority={i < 4}
                 item={{
-                  href: series.href,
+                  href: series.comingSoon ? undefined : series.href,
+                  comingSoon: series.comingSoon,
                   name: series.title,
                   subtitle: seriesSubtitle(series),
                   tag: series.versions.length > 1 ? `${series.versions.length} versions` : undefined,
@@ -94,7 +96,14 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         viewAllLabel={`View all ${tab.name.toLowerCase()}`}
         items={tab.categories
           .filter((c) => c.slug !== category.slug)
-          .map((c) => ({ href: c.href, name: c.name, count: c.series.length, image: c.image, photo: c.photo }))}
+          .map((c) => ({
+            href: c.href,
+            name: c.name,
+            count: c.series.length,
+            image: c.image,
+            photo: c.photo,
+            comingSoon: c.comingSoon,
+          }))}
       />
 
 

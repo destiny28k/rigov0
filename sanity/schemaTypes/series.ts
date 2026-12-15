@@ -89,7 +89,13 @@ export const productVersion = defineType({
         "Gallery on the product page. Drag to reorder; the first one is shown first. Best size: 1536 × 1024 px (landscape), the same for every photo.",
       of: [defineArrayMember({ type: "image", options: { hotspot: true } })],
       options: { layout: "grid" },
-      validation: (rule) => rule.required().min(1),
+      // Photos can wait while the series is marked "Coming soon"
+      validation: (rule) =>
+        rule.custom((photos: unknown[] | undefined, context) =>
+          (context.document as { comingSoon?: boolean } | undefined)?.comingSoon || (photos?.length ?? 0) > 0
+            ? true
+            : "Add at least one photo, or turn on “Coming soon” for this series.",
+        ),
     }),
     defineField({
       name: "features",
@@ -173,6 +179,15 @@ export const series = defineType({
       group: "details",
     }),
     defineField({
+      name: "comingSoon",
+      title: "Coming soon",
+      type: "boolean",
+      description:
+        "Turn on while there are no photos yet: the product shows as “Coming Soon” on the website and can't be opened. Add the photos, then turn this off.",
+      initialValue: false,
+      group: "details",
+    }),
+    defineField({
       name: "hidden",
       title: "Hide from website",
       type: "boolean",
@@ -199,12 +214,13 @@ export const series = defineType({
       name: "name",
       category: "category.name",
       hidden: "hidden",
+      comingSoon: "comingSoon",
       media: "versions.0.cardImage",
       photo: "versions.0.images.0",
     },
-    prepare: ({ name, category, hidden, media, photo }) => ({
+    prepare: ({ name, category, hidden, comingSoon, media, photo }) => ({
       title: name,
-      subtitle: [category, hidden ? "Hidden" : null].filter(Boolean).join(" · "),
+      subtitle: [category, comingSoon ? "Coming soon" : null, hidden ? "Hidden" : null].filter(Boolean).join(" · "),
       media: media || photo,
     }),
   },

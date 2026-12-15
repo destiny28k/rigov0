@@ -14,6 +14,7 @@ export function CategoryGrid({ categories }: { categories: Category[] }) {
             tag: `${category.series.length} series`,
             image: category.image,
             photo: category.photo,
+            comingSoon: category.comingSoon,
           }}
         />
       ))}

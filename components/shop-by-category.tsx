@@ -2,6 +2,7 @@ import Link from "next/link"
 import { ArrowRight, ArrowUpRight } from "lucide-react"
 import { getCatalog } from "@/lib/catalog"
 import { imageSrc } from "@/lib/products"
+import { ComingSoonPanel } from "./coming-soon"
 
 /** Homepage "Shop by category": every category from the catalogue, grouped by Indoor / Outdoor. */
 export async function ShopByCategory() {
@@ -41,7 +42,8 @@ export async function ShopByCategory() {
                 {tab.categories.map((category) => (
                   <Link key={category.href} href={category.href} className="group block">
                     <div className="relative aspect-[4/3] mb-4 bg-white rounded-2xl border border-border/60 overflow-hidden">
-                      {category.photo && (
+                      {category.comingSoon && <ComingSoonPanel />}
+                      {!category.comingSoon && category.photo && (
                         <img
                           src={imageSrc(category.image)}
                           alt=""
@@ -50,14 +52,16 @@ export async function ShopByCategory() {
                           className="absolute inset-0 w-full h-full object-cover scale-110 blur-2xl"
                         />
                       )}
-                      <img
-                        src={imageSrc(category.image)}
-                        alt={category.name}
-                        loading="lazy"
-                        className={`relative w-full h-full object-contain transition-transform duration-700 group-hover:scale-105 ${
-                          category.photo ? "" : "p-5 sm:p-8"
-                        }`}
-                      />
+                      {!category.comingSoon && (
+                        <img
+                          src={imageSrc(category.image)}
+                          alt={category.name}
+                          loading="lazy"
+                          className={`relative w-full h-full object-contain transition-transform duration-700 group-hover:scale-105 ${
+                            category.photo ? "" : "p-5 sm:p-8"
+                          }`}
+                        />
+                      )}
                     </div>
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">

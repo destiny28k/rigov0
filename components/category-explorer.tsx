@@ -4,6 +4,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { ArrowRight, ArrowUpRight } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { ComingSoonPanel } from "./coming-soon"
 
 export type ExplorerItem = {
   href: string
@@ -12,6 +13,8 @@ export type ExplorerItem = {
   image: string
   /** Full photo (fills the panel over a blurred copy of itself) vs. cut-out (shown on a lit white tile) */
   photo: boolean
+  /** No photos yet: a "Coming Soon" panel instead of a picture */
+  comingSoon?: boolean
 }
 
 /**
@@ -77,12 +80,16 @@ export function CategoryExplorer({
                         !item.photo && "bg-white",
                       )}
                     >
-                      <img
-                        src={item.image}
-                        alt=""
-                        loading="lazy"
-                        className={cn("h-full w-full", item.photo ? "object-cover" : "object-contain p-1.5")}
-                      />
+                      {item.comingSoon ? (
+                        <ComingSoonPanel size="sm" />
+                      ) : (
+                        <img
+                          src={item.image}
+                          alt=""
+                          loading="lazy"
+                          className={cn("h-full w-full", item.photo ? "object-cover" : "object-contain p-1.5")}
+                        />
+                      )}
                     </span>
 
                     <span
@@ -120,10 +127,11 @@ export function CategoryExplorer({
                   className={cn(
                     "absolute inset-0 transition-all duration-700 ease-out",
                     i === active ? "opacity-100 scale-100" : "opacity-0 scale-[1.04]",
-                    !item.photo && "bg-[radial-gradient(120%_90%_at_50%_38%,#ffffff_0%,#f1f2f4_55%,#dcdfe3_100%)]",
+                    !item.photo && !item.comingSoon && "bg-[radial-gradient(120%_90%_at_50%_38%,#ffffff_0%,#f1f2f4_55%,#dcdfe3_100%)]",
                   )}
                 >
-                  {item.photo && (
+                  {item.comingSoon && <ComingSoonPanel size="lg" />}
+                  {!item.comingSoon && item.photo && (
                     <img
                       src={item.image}
                       alt=""
@@ -131,12 +139,14 @@ export function CategoryExplorer({
                       className="absolute inset-0 h-full w-full object-cover scale-110 blur-2xl"
                     />
                   )}
-                  <img
-                    src={item.image}
-                    alt={i === active ? item.name : ""}
-                    loading="lazy"
-                    className={cn("relative h-full w-full object-contain", !item.photo && "p-14")}
-                  />
+                  {!item.comingSoon && (
+                    <img
+                      src={item.image}
+                      alt={i === active ? item.name : ""}
+                      loading="lazy"
+                      className={cn("relative h-full w-full object-contain", !item.photo && "p-14")}
+                    />
+                  )}
                 </div>
               ))}
             </div>

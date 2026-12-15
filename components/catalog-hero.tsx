@@ -4,7 +4,8 @@ import { cn } from "@/lib/utils"
 
 export type HeroCrumb = { name: string; href?: string }
 export type HeroStat = { value: number; label: string }
-export type HeroLink = { name: string; href: string }
+/** Without href the link is shown as plain text (a "coming soon" product has no page yet) */
+export type HeroLink = { name: string; href?: string }
 
 /** Card pictures come at 800px wide; the hero shows them much larger, so ask the image CDN for a sharper copy. */
 const sharp = (url: string) => url.replace("w=800&", "w=1600&")
@@ -132,18 +133,27 @@ export function CatalogHero({
               className="hero-rise -mx-6 mt-5 flex gap-2 overflow-x-auto px-6 [scrollbar-width:none] sm:-mx-10 sm:px-10 lg:mx-0 lg:mt-12 lg:flex-wrap lg:overflow-visible lg:px-0"
               style={{ animationDelay: "400ms" }}
             >
-              {links.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  className={cn(
-                    "shrink-0 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm text-white/75 backdrop-blur-sm",
-                    "transition-all duration-300 hover:border-white hover:bg-white hover:text-black",
-                  )}
-                >
-                  {link.name}
-                </Link>
-              ))}
+              {links.map((link) =>
+                link.href ? (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    className={cn(
+                      "shrink-0 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 text-sm text-white/75 backdrop-blur-sm",
+                      "transition-all duration-300 hover:border-white hover:bg-white hover:text-black",
+                    )}
+                  >
+                    {link.name}
+                  </Link>
+                ) : (
+                  <span
+                    key={link.name}
+                    className="shrink-0 cursor-default rounded-full border border-white/10 px-4 py-2 text-sm text-white/40"
+                  >
+                    {link.name} · Coming Soon
+                  </span>
+                ),
+              )}
             </nav>
           )}
         </div>
