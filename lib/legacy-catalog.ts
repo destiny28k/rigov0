@@ -84,7 +84,7 @@ const TAXONOMY: TabDef[] = [
         name: "DownLight",
         description: "Recessed LED downlights for a neat, uniform wash of light across living spaces, offices and corridors.",
         series: [
-          { slug: "platina", name: "Platina", versions: one("platina-series-down-light-panel") },
+          { slug: "platima", name: "Platima", versions: one("platina-series-down-light-panel") },
           { slug: "olive", name: "Olive", versions: one("olive-series-deep-down-light") },
         ],
       },

@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { notFound, redirect } from "next/navigation"
+import { notFound, permanentRedirect, redirect } from "next/navigation"
 import { Check, Mail, MessageCircle } from "lucide-react"
 import { SiteHeader } from "@/components/site-header"
 import { Footer } from "@/components/footer"
@@ -8,7 +8,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs"
 import { ProductCard } from "@/components/product-card"
 import { ProductGallery } from "@/components/product-gallery"
 import { VersionPanel, VersionProvider, VersionSwitch } from "@/components/version-switch"
-import { allSeries, getCategory, getRelatedSeries, getSeries, seriesSubtitle, type Version } from "@/lib/catalog"
+import { allSeries, getCategory, getRelatedSeries, getSeries, RENAMED_SERIES, seriesSubtitle, type Version } from "@/lib/catalog"
 import { getSiteSettings, type SiteSettings } from "@/lib/content"
 import { breadcrumbJsonLd, pageMetadata } from "@/lib/seo"
 import { JsonLd } from "@/components/json-ld"
@@ -49,6 +49,9 @@ export default async function SeriesPage({ params }: { params: Promise<Params> }
     // A "coming soon" product has no page yet: old links and search results land on its category instead
     const category = await getCategory(tabSlug, categorySlug)
     if (category?.series.some((s) => s.slug === slug)) redirect(category.href)
+    // A renamed series: its old address goes to the new one
+    const renamed = category?.series.find((s) => s.slug === RENAMED_SERIES[slug])
+    if (renamed) permanentRedirect(renamed.comingSoon ? category!.href : renamed.href)
     notFound()
   }
   const settings = await getSiteSettings()

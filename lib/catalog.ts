@@ -250,6 +250,14 @@ export async function getCategory(tab: string, category: string) {
   return (await getTab(tab))?.categories.find((c) => c.slug === category)
 }
 
+/**
+ * Series whose web address changed: old slug → new slug, per category. Visiting the old address redirects
+ * to the new one (only once the new one exists), so search results and shared links keep working.
+ */
+export const RENAMED_SERIES: Record<string, string> = {
+  platina: "platima", // the client's spelling (2026-12-15)
+}
+
 /** A series page; "coming soon" series have none (404). */
 export async function getSeries(tab: string, category: string, series: string) {
   return (await getCategory(tab, category))?.series.find((s) => s.slug === series && !s.comingSoon)
