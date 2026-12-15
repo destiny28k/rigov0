@@ -49,14 +49,16 @@ export type HomePage = {
   stats: { number: string; label: string }[]
   aboutHeading: string
   aboutText: string
-  aboutImage: string
+  /** One or more photos for the About strip (they crossfade when there are several) */
+  aboutImages: string[]
   values: { label: string; icon: string }[]
   journey: { year: string; title: string; description: string }[]
   faq: { question: string; answer: string }[]
 }
 
-type RawHome = Omit<HomePage, "aboutImage" | "featured"> & {
+type RawHome = Omit<HomePage, "aboutImages" | "featured"> & {
   aboutImage?: SanityImage
+  aboutImages?: SanityImage[] | null
   featured?: { seriesId?: string; detail?: string }[]
 }
 
@@ -64,7 +66,7 @@ export const getHomePage = cache(async (): Promise<HomePage> => {
   const raw = await sanityFetch<Partial<RawHome> | null>(`*[_id == "homePage"][0]{
     "featured": featured[]{ "seriesId": series._ref, detail },
     whyHeading, whyIntro, reasons[]{ title, description, icon }, stats[]{ number, label },
-    aboutHeading, aboutText, aboutImage, values[]{ label, icon },
+    aboutHeading, aboutText, aboutImage, aboutImages, values[]{ label, icon },
     journey[]{ year, title, description }, faq[]{ question, answer }
   }`)
   return {
@@ -77,7 +79,10 @@ export const getHomePage = cache(async (): Promise<HomePage> => {
     stats: raw?.stats ?? [],
     aboutHeading: raw?.aboutHeading || "About RIGO",
     aboutText: raw?.aboutText ?? "",
-    aboutImage: imageUrl(raw?.aboutImage, 1400),
+    // The Photos list; the old single photo only while that list is empty
+    aboutImages: (raw?.aboutImages?.length ? raw.aboutImages : [raw?.aboutImage])
+      .filter((img): img is SanityImage => Boolean(img?.asset))
+      .map((img) => imageUrl(img, 2000)),
     values: raw?.values ?? [],
     journey: raw?.journey ?? [],
     faq: raw?.faq ?? [],

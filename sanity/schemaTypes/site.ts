@@ -128,13 +128,23 @@ export const homePage = defineType({
     defineField({ name: "aboutHeading", title: "Heading", type: "string", group: "about" }),
     defineField({ name: "aboutText", title: "Text", type: "text", rows: 4, group: "about" }),
     defineField({
-      name: "aboutImage",
-      title: "Photo",
-      type: "image",
+      name: "aboutImages",
+      title: "Photos",
+      type: "array",
       description:
-        "Shown as a wide strip across the page. Use a landscape photo at least 2000 px wide; the top and bottom are trimmed on large screens, so keep the subject in the middle.",
+        "Shown as a wide strip across the page. With more than one, they slowly fade from one to the next (about 6 seconds each), in this order. Use landscape photos at least 2000 px wide (ideally 2400 × 1029); the edges are trimmed on phones, so keep the subject in the middle.",
+      of: [defineArrayMember({ type: "image", options: { hotspot: true } })],
+      group: "about",
+    }),
+    defineField({
+      name: "aboutImage",
+      title: "Photo (old)",
+      type: "image",
+      description: "Replaced by “Photos” above, and only used while that list is empty. Move the photo there, then remove it here.",
       options: { hotspot: true },
       group: "about",
+      // Disappears once emptied, so the client only ever sees the Photos list
+      hidden: ({ document }) => !document?.aboutImage,
     }),
     defineField({
       name: "values",

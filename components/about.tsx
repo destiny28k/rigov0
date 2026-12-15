@@ -1,4 +1,5 @@
 import { ContentIcon } from "./icon"
+import { AboutPhotos } from "./about-photos"
 import type { HomePage } from "@/lib/content"
 
 /**
@@ -8,13 +9,13 @@ import type { HomePage } from "@/lib/content"
 export function About({
   heading,
   text,
-  image,
+  images,
   values,
   journey,
 }: {
   heading: string
   text: string
-  image: string
+  images: string[]
   values: HomePage["values"]
   journey: HomePage["journey"]
 }) {
@@ -39,12 +40,7 @@ export function About({
 
         {/* Wide photo; on larger screens the values sit on it */}
         <div className="group relative mt-10 overflow-hidden rounded-[1.75rem] md:mt-16">
-          <img
-            src={image || "/images/about-room.jpg"}
-            alt="Office meeting room lit with recessed downlights and a linear pendant"
-            loading="lazy"
-            className="aspect-[4/3] w-full object-cover transition-transform duration-[1.6s] ease-out group-hover:scale-[1.03] sm:aspect-[16/9] lg:aspect-[21/9]"
-          />
+          <AboutPhotos images={images.length ? images : ["/images/about-room.jpg"]} />
           {values.length > 0 && (
             <>
               <div aria-hidden className="absolute inset-x-0 bottom-0 hidden h-2/5 bg-gradient-to-t from-black/70 to-transparent md:block" />

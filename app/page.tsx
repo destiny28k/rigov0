@@ -50,7 +50,7 @@ export default async function Home() {
       <About
         heading={home.aboutHeading}
         text={home.aboutText}
-        image={home.aboutImage}
+        images={home.aboutImages}
         values={home.values}
         journey={home.journey}
       />
